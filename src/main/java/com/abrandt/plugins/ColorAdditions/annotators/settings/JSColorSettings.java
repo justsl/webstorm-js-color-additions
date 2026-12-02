@@ -26,147 +26,105 @@
 
 package com.abrandt.plugins.ColorAdditions.annotators.settings;
 
-import com.abrandt.plugins.ColorAdditions.annotators.JSAnnotator;
+import com.abrandt.plugins.ColorAdditions.Bundle;
 import com.intellij.icons.AllIcons;
 import com.intellij.lang.Language;
 import com.intellij.openapi.editor.DefaultLanguageHighlighterColors;
 import com.intellij.openapi.editor.colors.TextAttributesKey;
 import com.intellij.openapi.fileTypes.SyntaxHighlighter;
+import com.intellij.openapi.fileTypes.SyntaxHighlighterFactory;
 import com.intellij.openapi.options.colors.AttributesDescriptor;
 import com.intellij.openapi.options.colors.ColorDescriptor;
+import com.intellij.openapi.options.colors.ColorSettingsPage;
 import com.intellij.psi.codeStyle.DisplayPriority;
-import com.intellij.util.ObjectUtils;
-import com.intellij.util.PlatformUtils;
-import gnu.trove.THashMap;
-import org.jetbrains.annotations.NonNls;
+import com.intellij.psi.codeStyle.DisplayPrioritySortable;
 import org.jetbrains.annotations.NotNull;
-import com.abrandt.plugins.ColorAdditions.Bundle;
 
-import javax.swing.*;
-import java.util.Collections;
+import javax.swing.Icon;
 import java.util.Map;
 
-@SuppressWarnings({"DuplicateStringLiteralInspection",
-  "ClassWithTooManyFields",
-  "DialogTitleCapitalization"})
-public final class JSColorSettings extends BaseColorSettings {
-  @NotNull
-  @NonNls
-  private static final AttributesDescriptor[] JS_ATTRIBUTES;
-  @NonNls
-  static final Map<String, TextAttributesKey> JS_DESCRIPTORS = new THashMap<>();
+import static com.abrandt.plugins.ColorAdditions.annotators.JSAnnotator.*;
 
-  private static final TextAttributesKey JS_KEYWORD = JSAnnotator.JS_KEYWORD;
-  private static final TextAttributesKey JS_NUMBER = JSAnnotator.JS_NUMBER;
-  private static final TextAttributesKey VARIABLE = ObjectUtils.notNull(TextAttributesKey.find("JS.LOCAL_VARIABLE"),
-    DefaultLanguageHighlighterColors.LOCAL_VARIABLE);
-  private static final TextAttributesKey FUNCTION = JSAnnotator.FUNCTION;
-  private static final TextAttributesKey THIS_SUPER = JSAnnotator.THIS_SUPER;
-  private static final TextAttributesKey MODULE = JSAnnotator.MODULE;
-  private static final TextAttributesKey CONSOLE = JSAnnotator.CONSOLE;
-  private static final TextAttributesKey DEBUGGER = JSAnnotator.DEBUGGER;
-  private static final TextAttributesKey NULL = JSAnnotator.NULL;
-  private static final TextAttributesKey PRIMITIVE = JSAnnotator.PRIMITIVE;
-  private static final TextAttributesKey VAL = JSAnnotator.VAL;
-  private static final TextAttributesKey FUNCTION_NAME = JSAnnotator.FUNCTION;
+public final class JSColorSettings implements ColorSettingsPage, DisplayPrioritySortable {
+    private static final Map<String, TextAttributesKey> PREVIEW_TAGS = Map.ofEntries(
+        Map.entry("string", DefaultLanguageHighlighterColors.STRING),
+        Map.entry("keyword", JS_KEYWORD),
+        Map.entry("function", FUNCTION),
+        Map.entry("function_name", FUNCTION),
+        Map.entry("val", VAL),
+        Map.entry("local_variable", TextAttributesKey.find("JS.LOCAL_VARIABLE")),
+        Map.entry("this", THIS_SUPER),
+        Map.entry("null", NULL),
+        Map.entry("primitive", PRIMITIVE),
+        Map.entry("debugger", DEBUGGER),
+        Map.entry("import", MODULE),
+        Map.entry("console", CONSOLE),
+        Map.entry("number", JS_NUMBER),
+        Map.entry("inst_field", DefaultLanguageHighlighterColors.INSTANCE_FIELD)
+    );
 
-  static {
-    JS_ATTRIBUTES = new AttributesDescriptor[]{
-      new AttributesDescriptor(Bundle.message("keywords.this.super"), THIS_SUPER),
-      new AttributesDescriptor(Bundle.message("keywords.module.import.export.from"), MODULE),
-      new AttributesDescriptor(Bundle.message("keywords.debugger"), DEBUGGER),
-      new AttributesDescriptor(Bundle.message("keywords.null.undefined"), NULL),
-      new AttributesDescriptor(Bundle.message("keywords.true.false"), PRIMITIVE),
-      new AttributesDescriptor(Bundle.message("keywords.var.let.const"), VAL),
-      new AttributesDescriptor(Bundle.message("keywords.var.console"), CONSOLE),
-      new AttributesDescriptor(Bundle.message("keywords.function"), FUNCTION),
+    private final AttributesDescriptor[] attributes = {
+        new AttributesDescriptor(Bundle.message("keywords.this.super"), THIS_SUPER),
+        new AttributesDescriptor(Bundle.message("keywords.module.import.export.from"), MODULE),
+        new AttributesDescriptor(Bundle.message("keywords.debugger"), DEBUGGER),
+        new AttributesDescriptor(Bundle.message("keywords.null.undefined"), NULL),
+        new AttributesDescriptor(Bundle.message("keywords.true.false"), PRIMITIVE),
+        new AttributesDescriptor(Bundle.message("keywords.var.let.const"), VAL),
+        new AttributesDescriptor(Bundle.message("keywords.var.console"), CONSOLE),
+        new AttributesDescriptor(Bundle.message("keywords.function"), FUNCTION)
     };
 
-    JS_DESCRIPTORS.putAll(createAdditionalHlAttrs());
-  }
+    @Override
+    public @NotNull Icon getIcon() {
+        return AllIcons.FileTypes.JavaScript;
+    }
 
-  @NotNull
-  private static Map<String, TextAttributesKey> createAdditionalHlAttrs() {
-    @NonNls final Map<String, TextAttributesKey> descriptors = new THashMap<>();
-    descriptors.put("string", DefaultLanguageHighlighterColors.STRING);
-    descriptors.put("keyword", JS_KEYWORD);
-    descriptors.put("function", FUNCTION);
-    descriptors.put("function_name", FUNCTION_NAME);
-    descriptors.put("val", VAL);
-    descriptors.put("local_variable", VARIABLE);
+    @Override
+    public @NotNull SyntaxHighlighter getHighlighter() {
+        Language javaScript = Language.findLanguageByID("JavaScript");
+        return SyntaxHighlighterFactory.getSyntaxHighlighter(javaScript == null ? Language.ANY : javaScript, null, null);
+    }
 
-    descriptors.put("this", THIS_SUPER);
-    descriptors.put("null", NULL);
-    descriptors.put("primitive", PRIMITIVE);
-    descriptors.put("debugger", DEBUGGER);
-    descriptors.put("import", MODULE);
-    descriptors.put("console", CONSOLE);
-    descriptors.put("number", JS_NUMBER);
-    descriptors.put("inst_field", DefaultLanguageHighlighterColors.INSTANCE_FIELD);
+    @Override
+    public @NotNull String getDemoText() {
+        return """
+            <import>import</import> <local_variable>_</local_variable> <import>from</import> <string>'lodash'</string>;
 
-    return descriptors;
-  }
+            <function>function</function> <function_name>foo</function_name>() {
+              <val>var</val> <local_variable>x</local_variable> = <number>10</number>;
+              <this>this</this>.<inst_field>x</inst_field> = <null>null</null>;
+              <keyword>if</keyword> (<local_variable>x</local_variable> === <null>undefined</null>) {
+                <console>console</console>.<function>log</function>(<string>'foo'</string>);
+                <debugger>debugger</debugger>;
+                <keyword>return</keyword> <primitive>false</primitive>;
+              }
+              <keyword>return</keyword> <primitive>true</primitive>;
+            }
+            """;
+    }
 
-  @NotNull
-  @Override
-  public Icon getIcon() {
-    return AllIcons.FileTypes.JavaScript;
-  }
+    @Override
+    public @NotNull Map<String, TextAttributesKey> getAdditionalHighlightingTagToDescriptorMap() {
+        return PREVIEW_TAGS;
+    }
 
-  @NotNull
-  @Override
-  public SyntaxHighlighter getHighlighter() {
-    @NonNls final Language lang = ObjectUtils.notNull(Language.findLanguageByID("JavaScript"), Language.ANY);
-    return getSyntaxHighlighterWithFallback(lang);
-  }
+    @Override
+    public AttributesDescriptor @NotNull [] getAttributeDescriptors() {
+        return attributes.clone();
+    }
 
-  @NonNls
-  @NotNull
-  @Override
-  public String getDemoText() {
-    return
-      "<import>import</import> <local_variable>_</local_variable> <import>from</import> <string>'lodash'</string>;\n" +
-        "\n" +
-        "<function>function</function> <function_name>foo</function_name>() {\n" +
-        "  <val>var</val> <local_variable>x</local_variable> = <number>10</number>;\n" +
-        "  <this>this</this>.<inst_field>x</inst_field> = <null>null</null>;\n" +
-        "  <keyword>if</keyword> (<local_variable>x</local_variable> === <null>undefined</null>) {\n" +
-        "    <console>console</console>.<function>log</function>(<string>'foo'</string>);\n" +
-        "    <debugger>debugger</debugger>;\n" +
-        "    <keyword>return</keyword> <primitive>false</primitive>;\n" +
-        "  }\n" +
-        "  " +
-        "<keyword>return</keyword> <primitive>true</primitive>;\n" +
-        "}\n";
-  }
+    @Override
+    public ColorDescriptor @NotNull [] getColorDescriptors() {
+        return ColorDescriptor.EMPTY_ARRAY;
+    }
 
-  @NotNull
-  @Override
-  public Map<String, TextAttributesKey> getAdditionalHighlightingTagToDescriptorMap() {
-    return Collections.unmodifiableMap(JS_DESCRIPTORS);
-  }
+    @Override
+    public @NotNull String getDisplayName() {
+        return Bundle.message("keywords.javascript.additions");
+    }
 
-  @NotNull
-  @Override
-  public AttributesDescriptor[] getAttributeDescriptors() {
-    return JS_ATTRIBUTES;
-  }
-
-  @NotNull
-  @Override
-  public ColorDescriptor[] getColorDescriptors() {
-    return ColorDescriptor.EMPTY_ARRAY;
-  }
-
-  @NotNull
-  @Override
-  public String getDisplayName() {
-    return Bundle.message("keywords.javascript.additions");
-  }
-
-  @NotNull
-  @Override
-  public DisplayPriority getPriority() {
-    return PlatformUtils.isWebStorm() || true ? DisplayPriority.KEY_LANGUAGE_SETTINGS : DisplayPriority.LANGUAGE_SETTINGS;
-  }
+    @Override
+    public @NotNull DisplayPriority getPriority() {
+        return DisplayPriority.KEY_LANGUAGE_SETTINGS;
+    }
 }

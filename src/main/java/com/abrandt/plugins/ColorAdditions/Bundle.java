@@ -26,36 +26,18 @@
 
 package com.abrandt.plugins.ColorAdditions;
 
-import com.intellij.AbstractBundle;
-import org.jetbrains.annotations.NonNls;
+import com.intellij.DynamicBundle;
+import org.jetbrains.annotations.Nls;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.PropertyKey;
 
-import java.util.ResourceBundle;
+public final class Bundle {
+    private static final String BUNDLE = "messages.JSColorAdditionsBundle";
+    private static final DynamicBundle MESSAGES = new DynamicBundle(Bundle.class, BUNDLE);
 
-/**
- * Messages Bundle for Material Theme
- */
-@SuppressWarnings("DuplicateStringLiteralInspection")
-public final class Bundle extends AbstractBundle {
-    @NonNls
-    public static final String BUNDLE = "messages.OptionsBundle";
-    public static final Bundle INSTANCE = new Bundle();
+    private Bundle() {}
 
-    private Bundle() {
-        super(BUNDLE);
+    public static @NotNull @Nls String message(@PropertyKey(resourceBundle = BUNDLE) String key) {
+        return MESSAGES.getMessage(key);
     }
-
-    public static String message(@NonNls @NotNull @PropertyKey(resourceBundle = BUNDLE) final String key, @NotNull final Object... params) {
-        return INSTANCE.getMessage(key, params);
-    }
-
-    @Override
-    public String messageOrDefault(@NotNull @PropertyKey(resourceBundle = BUNDLE) final String key,
-                                   @Nullable final String defaultValue,
-                                   @NotNull final Object... params) {
-        return AbstractBundle.messageOrDefault(ResourceBundle.getBundle(BUNDLE), key, defaultValue, params);
-    }
-
 }

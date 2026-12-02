@@ -26,100 +26,61 @@
 
 package com.abrandt.plugins.ColorAdditions.annotators;
 
+import com.intellij.lang.LighterASTTokenNode;
 import com.intellij.lang.annotation.AnnotationHolder;
 import com.intellij.lang.annotation.Annotator;
 import com.intellij.lang.annotation.HighlightSeverity;
-import com.intellij.openapi.editor.DefaultLanguageHighlighterColors;
-import com.intellij.openapi.editor.HighlighterColors;
 import com.intellij.openapi.editor.colors.TextAttributesKey;
-import com.intellij.openapi.util.TextRange;
+import com.intellij.openapi.project.DumbAware;
 import com.intellij.psi.PsiComment;
 import com.intellij.psi.PsiElement;
-import com.intellij.psi.impl.source.tree.LeafPsiElement;
 import com.intellij.psi.util.PsiTreeUtil;
-import com.intellij.util.ObjectUtils;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
-@SuppressWarnings({"DuplicateStringLiteralInspection",
-        "SwitchStatement",
-        "HardCodedStringLiteral",
-        "SwitchStatementWithTooManyBranches",
-        "OverlyLongMethod"})
-public final class JSAnnotator implements Annotator {
-    @SuppressWarnings("MethodWithMultipleReturnPoints")
-    public void annotate(@NotNull final PsiElement element, @NotNull final AnnotationHolder holder) {
-        if (element instanceof LeafPsiElement) {
-            if (PsiTreeUtil.getParentOfType(element, PsiComment.class) != null) {
-                return;
-            }
+import static com.intellij.openapi.editor.colors.TextAttributesKey.createTextAttributesKey;
 
-            final TextAttributesKey kind = getKeywordKind(element);
-            if (kind == null) {
-                return;
-            }
-            final TextRange textRange = element.getTextRange();
-            final TextRange range = new TextRange(textRange.getStartOffset(), textRange.getEndOffset());
-            holder.newSilentAnnotation(HighlightSeverity.INFORMATION)
-                    .range(range)
-                    .textAttributes(kind)
-                    .create();
+public final class JSAnnotator implements Annotator, DumbAware {
+    public static final TextAttributesKey JS_KEYWORD = TextAttributesKey.find("JS.KEYWORD");
+    public static final TextAttributesKey JS_NUMBER = TextAttributesKey.find("JS.NUMBER");
+    public static final TextAttributesKey THIS_SUPER = createTextAttributesKey("JS.THIS_SUPER", JS_KEYWORD);
+    public static final TextAttributesKey MODULE = createTextAttributesKey("JS.MODULE_KEYWORD", JS_KEYWORD);
+    public static final TextAttributesKey DEBUGGER = createTextAttributesKey("JS.DEBUGGER_STMT", JS_KEYWORD);
+    public static final TextAttributesKey CONSOLE = createTextAttributesKey("JS.CONSOLE", JS_KEYWORD);
+    public static final TextAttributesKey NULL = createTextAttributesKey("JS.NULL_UNDEFINED", JS_NUMBER);
+    public static final TextAttributesKey VAL = createTextAttributesKey("JS.VAR_DEF", JS_KEYWORD);
+    public static final TextAttributesKey FUNCTION = createTextAttributesKey("JS.FUNCTION", JS_KEYWORD);
+    public static final TextAttributesKey PRIMITIVE = createTextAttributesKey("JS.PRIMITIVE", JS_NUMBER);
+
+    @Override
+    public void annotate(@NotNull PsiElement element, @NotNull AnnotationHolder holder) {
+        if (!(element instanceof LighterASTTokenNode)) {
+            return;
         }
-    }
 
-    public static final TextAttributesKey JS_KEYWORD = ObjectUtils.notNull(TextAttributesKey.find("JS.KEYWORD"),
-            DefaultLanguageHighlighterColors.KEYWORD);
-    public static final TextAttributesKey JS_NUMBER = ObjectUtils.notNull(TextAttributesKey.find("JS.NUMBER"),
-            DefaultLanguageHighlighterColors.KEYWORD);
-    public static final TextAttributesKey THIS_SUPER = TextAttributesKey.createTextAttributesKey("JS.THIS_SUPER", JS_KEYWORD);
-    public static final TextAttributesKey MODULE = TextAttributesKey.createTextAttributesKey("JS.MODULE_KEYWORD", JS_KEYWORD);
-    public static final TextAttributesKey DEBUGGER = TextAttributesKey.createTextAttributesKey("JS.DEBUGGER_STMT", JS_KEYWORD);
-    public static final TextAttributesKey CONSOLE = TextAttributesKey.createTextAttributesKey("JS.CONSOLE", JS_KEYWORD);
-    public static final TextAttributesKey NULL = TextAttributesKey.createTextAttributesKey("JS.NULL_UNDEFINED", JS_NUMBER);
-    public static final TextAttributesKey VAL = TextAttributesKey.createTextAttributesKey("JS.VAR_DEF", JS_KEYWORD);
-    public static final TextAttributesKey FUNCTION = TextAttributesKey.createTextAttributesKey("JS.FUNCTION", JS_KEYWORD);
-    public static final TextAttributesKey PRIMITIVE = TextAttributesKey.createTextAttributesKey("JS.PRIMITIVE", JS_NUMBER);
-
-    @Nullable
-    protected TextAttributesKey getKeywordKind(@NotNull final PsiElement element) {
-        TextAttributesKey kind = null;
-        switch (element.getText()) {
-            case "this":
-            case "super":
-                kind = THIS_SUPER;
-                break;
-            case "export":
-            case "import":
-            case "require":
-            case "from":
-            case "module":
-                kind = MODULE;
-                break;
-            case "debugger":
-                kind = DEBUGGER;
-                break;
-            case "null":
-            case "undefined":
-                kind = NULL;
-                break;
-            case "true":
-            case "false":
-                kind = PRIMITIVE;
-                break;
-            case "var":
-            case "let":
-            case "const":
-                kind = VAL;
-                break;
-            case "function":
-                kind = FUNCTION;
-                break;
-            case "console":
-                kind = CONSOLE;
-                break;
-            default:
-                break;
+        // All supported tokens are between "var" and "undefined" in length.
+        int length = element.getTextLength();
+        if (length < 3 || length > 9) {
+            return;
         }
-        return kind;
+
+        TextAttributesKey key = switch (element.getText()) {
+            case "this", "super" -> THIS_SUPER;
+            case "export", "import", "require", "from", "module" -> MODULE;
+            case "debugger" -> DEBUGGER;
+            case "null", "undefined" -> NULL;
+            case "true", "false" -> PRIMITIVE;
+            case "var", "let", "const" -> VAL;
+            case "function" -> FUNCTION;
+            case "console" -> CONSOLE;
+            default -> null;
+        };
+        if (key == null || PsiTreeUtil.getParentOfType(element, PsiComment.class) != null) {
+            return;
+        }
+
+        holder.newSilentAnnotation(HighlightSeverity.INFORMATION)
+            .range(element)
+            .textAttributes(key)
+            .create();
     }
 }

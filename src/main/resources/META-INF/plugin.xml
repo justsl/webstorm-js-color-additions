@@ -1,20 +1,32 @@
-<!-- Plugin Configuration File. Read more: https://plugins.jetbrains.com/docs/intellij/plugin-configuration-file.html -->
 <idea-plugin>
     <id>com.abrandt.plugins.ColorAdditions</id>
     <name>JS Color Additions</name>
-    <vendor>ABrandt</vendor>
+    <vendor url="https://github.com/justsl/webstorm-js-color-additions">ABrandt</vendor>
+
+    <description><![CDATA[
+        Customize the color and font style of eight groups of JavaScript and TypeScript tokens,
+        including <code>this</code>, <code>const</code>, and <code>console</code>.
+        Open <b>Settings | Editor | Color Scheme | JavaScript Additions</b> to edit the active scheme.
+    ]]></description>
+    <change-notes><![CDATA[
+        Updated for WebStorm 2026.2 and 2026.3. Existing color schemes keep their settings.
+    ]]></change-notes>
 
     <depends>com.intellij.modules.platform</depends>
     <depends>com.intellij.modules.lang</depends>
     <depends>JavaScript</depends>
 
-    <resource-bundle>messages.OptionsBundle</resource-bundle>
+    <resource-bundle>messages.JSColorAdditionsBundle</resource-bundle>
 
     <extensions defaultExtensionNs="com.intellij">
         <annotator
                 language="JavaScript"
                 implementationClass="com.abrandt.plugins.ColorAdditions.annotators.JSAnnotator"/>
 
+        <!-- WebStorm 2026.2 uses colorSettingsPage. WebStorm 2026.3 prefers colorSettings. -->
         <colorSettingsPage implementation="com.abrandt.plugins.ColorAdditions.annotators.settings.JSColorSettings"/>
+        <colorSettings implementation="com.abrandt.plugins.ColorAdditions.annotators.settings.JSColorSettings"
+                       key="keywords.javascript.additions"
+                       priority="KEY_LANGUAGE_SETTINGS"/>
     </extensions>
 </idea-plugin>
